@@ -33,14 +33,10 @@ Furnace Controller \- This manages the pressurization and furnace states of the
 
   The `Setting` of the Furnace Controller shows a State of the furnace, process-wise. You could couple a Diode light to this integer, changing the `Color` accordingly for a visual indicator of the status of the process.
 
-    _0 - Idle loop - Fuel and coolant pumps are off, the furnace is vented and empty, cooling.  
-_
-
-    _1 - Starting up - **It is important that t****his is only set by the Foundry Database.**_
-
-    _2 - Operation - Active temp and pressure activity, furnace is loading and/or smelting_
-
-    _3 - Ejecting - Hash of the requested ingot matches the ingot hash in the furnace._
+    0 - Idle loop - Fuel and coolant pumps are off, the furnace is vented and empty, cooling.  
+    1 - Starting up - **It is important that t****his is only set by the Foundry Database.**_
+    2 - Operation - Active temp and pressure activity, furnace is loading and/or smelting_
+    3 - Ejecting - Hash of the requested ingot matches the ingot hash in the furnace._
 
 <br>
 
@@ -75,9 +71,8 @@ This is a simple controller to allow manual venting of the Exhaust pipe system a
 Fuel Mixer Controller - Manages the Fuel Tank, the Gas Mixer ratio and the maintenance of that section of the system.  It runs independently from the Furnace, so as to not be coupled to it, but also because it might be physically distant from the furnace. This allows this system to maintain set levels of properly mixed and ready Fuel not just for the Furnace but any Combustion Centrifuges or Deep Ore Miners that you might need to fuel, as well.
 
  **_SAFETIES:_** 
-
-    - Each input (CH4, O2) pipe is checked to ensure that it has at least 1.0 MPa of pressure (this is adjustable in the code) or it will not engage the Fuel Mixer.  
-    - Also in the code are MIN and MAX TANK PRESSURE settings, adjustable to maintain pressure levels based on preferences. 
+    * Each input (CH4, O2) pipe is checked to ensure that it has at least 1.0 MPa of pressure (this is adjustable in the code) or it will not engage the Fuel Mixer.  
+    *Also in the code are MIN and MAX TANK PRESSURE settings, adjustable to maintain pressure levels based on preferences. 
 
 ![](Images/image%208.png)
 
