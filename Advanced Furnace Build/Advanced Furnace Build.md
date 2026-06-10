@@ -34,27 +34,27 @@ Furnace Controller \- This manages the pressurization and furnace states of the
   The `Setting` of the Furnace Controller shows a State of the furnace, process-wise. You could couple a Diode light to this integer, changing the `Color` accordingly for a visual indicator of the status of the process.
 
     0 - Idle loop - Fuel and coolant pumps are off, the furnace is vented and empty, cooling.  
-    1 - Starting up - **It is important that t****his is only set by the Foundry Database.**_
-    2 - Operation - Active temp and pressure activity, furnace is loading and/or smelting_
-    3 - Ejecting - Hash of the requested ingot matches the ingot hash in the furnace._
+    1 - Starting up - **It is important that this is only set by the Foundry Database.**_
+    2 - Operation - Active temp and pressure activity, furnace is loading and/or smelting
+    3 - Ejecting - Hash of the requested ingot matches the ingot hash in the furnace.
 
 <br>
 
-Foundry Database \- This controller manages the lookups of Target Temperature and Target Pressure for smelting the various ingots that are chosen at the Control Station. Once the `Start` button is pressed, this system sends this data to the Furnace Controller for use in the calculations there. It also sets the optional readout LEDs at the Control Station, for reference.  Note here that these are the only two numbers sent, as the Furnace Controller works toward those numbers.
+[Foundry Database](https://steamcommunity.com/sharedfiles/filedetails/?id=3740210673) \- This controller manages the lookups of Target Temperature and Target Pressure for smelting the various ingots that are chosen at the Control Station. Once the `Start` button is pressed, this system sends this data to the Furnace Controller for use in the calculations there. It also sets the optional readout LEDs at the Control Station, for reference.  Note here that these are the only two numbers sent, as the Furnace Controller works toward those numbers.
 
 <br>
 
-Foundry Hash Lookup - This controller is simply a user convenience, as it sets the control system display console to the corresponding ingot image, based on the Control Station’s`IngotSelectDial` current integer. It operates alphabetically for fast lookup.  Since Coal and Cobalt are never ‘smelted’ by themselves, they are omitted from the selectable ingots.  
+[Foundry Hash Lookup](https://steamcommunity.com/sharedfiles/filedetails/?id=3740211339) - This controller is simply a user convenience, as it sets the control system display console to the corresponding ingot image, based on the Control Station’s`IngotSelectDial` current integer. It operates alphabetically for fast lookup.  Since Coal and Cobalt are never ‘smelted’ by themselves, they are omitted from the selectable ingots.  
 
 <br>
 
-Silo Inventory - This IC simply manages the LED displays of current silo contents in the furnace area, reading the silos and displaying their ore inventory counts (stacks of 50). There is one silo for every ore, Coal and Cobalt included, and then one more for Steel Ingots as those are also Advanced Alloy requirements.  _Instead of coding up the system to make Steel then add the other components for advanced alloys, it is easier to just keep an inventory of 50g Steel ingots on demand._
+[Silo Inventory](https://steamcommunity.com/sharedfiles/filedetails/?id=3740211889) - This IC simply manages the LED displays of current silo contents in the furnace area, reading the silos and displaying their ore inventory counts (stacks of 50). There is one silo for every ore, Coal and Cobalt included, and then one more for Steel Ingots as those are also Advanced Alloy requirements.  _Instead of coding up the system to make Steel then add the other components for advanced alloys, it is easier to just keep an inventory of 50g Steel ingots on demand._
 
 ![](Images/image%204.png)
 
 ![](Images/image%205.png)
 
-Silo Delivery - This IC is going to simply send the proper ores to the Furnace once the Furnace Controller signals to do so when it begins it’s “Start” phase.  This IC then checks the integer of the `IngotSelectDial`, sends the proper ore counts and then clears itself, waiting for the next signal.
+[Silo Delivery](https://steamcommunity.com/sharedfiles/filedetails/?id=3740212293) - This IC is going to simply send the proper ores to the Furnace once the Furnace Controller signals to do so when it begins it’s “Start” phase.  This IC then checks the integer of the `IngotSelectDial`, sends the proper ore counts and then clears itself, waiting for the next signal.
 
 <br>
 
@@ -68,7 +68,7 @@ This is a simple controller to allow manual venting of the Exhaust pipe system a
 
 <br>
 
-Fuel Mixer Controller - Manages the Fuel Tank, the Gas Mixer ratio and the maintenance of that section of the system.  It runs independently from the Furnace, so as to not be coupled to it, but also because it might be physically distant from the furnace. This allows this system to maintain set levels of properly mixed and ready Fuel not just for the Furnace but any Combustion Centrifuges or Deep Ore Miners that you might need to fuel, as well.
+[Fuel Mixer Controller](https://steamcommunity.com/sharedfiles/filedetails/?id=3740213476) - Manages the Fuel Tank, the Gas Mixer ratio and the maintenance of that section of the system.  It runs independently from the Furnace, so as to not be coupled to it, but also because it might be physically distant from the furnace. This allows this system to maintain set levels of properly mixed and ready Fuel not just for the Furnace but any Combustion Centrifuges or Deep Ore Miners that you might need to fuel, as well.
 
  **_SAFETIES:_** 
     * Each input (CH4, O2) pipe is checked to ensure that it has at least 1.0 MPa of pressure (this is adjustable in the code) or it will not engage the Fuel Mixer.  
