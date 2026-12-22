@@ -1,0 +1,125 @@
+# Furnace Controller by Rook v3.0 (targets = MIDPOINTS, kPa and K)
+# No Pins
+define Furnace HASH("StructureAdvancedFurnace")
+define Pump HASH("StructureVolumePump")
+define CompHousing HASH("StructureCircuitHousingCompact")
+define TBAND 20       # Temp window: target +/- 20 K
+define PBAND 150      # Pressure window: target +/- 150 kPa
+define VENTCAP 54000  # Exhaust 1-10 starts here at the latest
+define PSTOP 54500    # No gas goes in above this
+alias TEMP r1
+alias PRESS r2
+alias TTEMP r3
+alias TPRESS r4
+alias PHASE r5        # 0 = build pressure, 1 = trim temperature
+alias FUEL r6
+alias COOL r7
+alias VENT r8
+alias PLOW r9
+alias VENTAT r10
+IdleLoop:
+sbn Pump HASH("Coolant Pump") Setting 0
+sbn Pump HASH("Coolant Pump") On 1
+sbn Pump HASH("Fuel Pump") Setting 0
+sbn Pump HASH("Fuel Pump") On 1
+sleep 2 # Allow the furnace to pump out the pipes
+l r0 db Setting # 1 = batch waiting (Database sets it)
+beq r0 1 Start  # Next batch: keep heat and pressure
+sbn Furnace HASH("Furnace") SettingInput 0   # Nothing waiting:
+sbn Furnace HASH("Furnace") SettingOutput 100 # vent the furnace
+j IdleLoop
+Start:
+sbn Furnace HASH("Furnace") Open 0
+get TTEMP db 1
+get TPRESS db 2
+lbn r15 CompHousing HASH("Foundry Hash Lookup") Setting 1 # Ingot Hash
+sbn CompHousing HASH("Silo Delivery") Setting 1
+move r11 10 # 5 s for Silos to send ore, watching pressure
+LoadWait:
+yield
+lbn PRESS Furnace HASH("Furnace") Pressure 1
+sgt r0 PRESS VENTCAP
+mul r0 r0 100
+sbn Furnace HASH("Furnace") SettingOutput r0
+sub r11 r11 1
+bgtz r11 LoadWait
+sbn Furnace HASH("Furnace") SettingInput 100
+move PHASE 0
+sub PLOW TPRESS PBAND
+min PLOW PLOW 53000 # Highest pressure we ever aim for
+add VENTAT TPRESS PBAND
+min VENTAT VENTAT VENTCAP
+select VENTAT TPRESS VENTAT VENTCAP # No pressure target
+s db Setting 2 # State = Operation
+FiringLoop:
+yield # One decision per tick
+lbn r14 Furnace HASH("Furnace") RecipeHash 2
+beq r14 r15 Complete
+lbn TEMP Furnace HASH("Furnace") Temperature 1
+lbn PRESS Furnace HASH("Furnace") Pressure 1
+move FUEL 0
+move COOL 0
+bnez PHASE Trim
+mul r0 TPRESS 0.92 # Phase 1 ends at 92% of target pressure
+min r0 r0 PLOW
+bge PRESS r0 EndBuild
+sub FUEL r0 PRESS  # Phase 1: fuel only, easing off
+div FUEL FUEL 1000
+max FUEL FUEL 1
+j Limit
+EndBuild:
+move PHASE 1
+Trim: # Phase 2: steer temperature, top up pressure
+sub r11 TTEMP TBAND
+add r12 TTEMP TBAND
+sub r0 TEMP TTEMP
+abs r0 r0
+div r0 r0 50       # Rate from temperature error
+max r0 r0 0.1
+bgt TEMP r12 Cool
+blt TEMP r11 Heat
+bge PRESS PLOW Limit # Both in range: hold
+sub r0 PLOW PRESS  # Temp OK, pressure low
+div r0 r0 2000
+max r0 r0 0.1
+min r0 r0 2
+bgt TEMP TTEMP Cool  # Warm half adds coolant, else fuel
+Heat:
+move FUEL r0
+j Limit
+Cool:
+move COOL r0
+Limit: # Taper flow as we near PSTOP
+sub r0 PSTOP PRESS
+div r0 r0 1000
+max r0 r0 0
+min FUEL FUEL r0
+min FUEL FUEL 5 # Max fuel pump litres (pump limit 10)
+min COOL COOL r0
+min COOL COOL 10 # Max coolant pump litres
+# Exhaust: 1-10 above VENTAT, 100 in emergency
+sub VENT PRESS VENTAT
+div VENT VENT 150
+ceil VENT VENT
+max VENT VENT 0
+min VENT VENT 10
+sge r0 PRESS 55500 # Emergency exhaust (limit 56000)
+select VENT r0 100 VENT
+sbn Furnace HASH("Furnace") SettingOutput VENT
+slt r0 PRESS PSTOP
+mul r0 r0 100
+sbn Furnace HASH("Furnace") SettingInput r0
+sbn Pump HASH("Fuel Pump") Setting FUEL
+sbn Pump HASH("Coolant Pump") Setting COOL
+slt r0 TEMP 574    # Fuel auto-ignite point in K
+sbn Furnace HASH("Furnace") Activate r0
+j FiringLoop
+Complete:
+sbn Pump HASH("Fuel Pump") Setting 0
+sbn Pump HASH("Coolant Pump") Setting 0
+yield
+sbn Furnace HASH("Furnace") SettingInput 0
+sbn Furnace HASH("Furnace") SettingOutput 0
+#sbn Furnace HASH("Furnace") Open 1
+s db Setting 0 # State = Idle
+j IdleLoop

@@ -1,0 +1,120 @@
+# Silo Delivery Controller by Rook v2.0.
+define Silo HASH("StructureSDBSilo")
+define Dial HASH("ModularDeviceDial")
+
+idle:
+yield
+l r0 db Setting
+# If 1, it has been set by the Furnace Controller.
+beqz r0 idle
+
+lbn r0 Dial HASH("IngotSelectDial") Setting 1
+beq r0 1 astroloy
+beq r0 2 constantan
+beq r0 3 copper
+beq r0 4 electrum
+beq r0 5 gold
+beq r0 6 hastelloy
+beq r0 7 inconel
+beq r0 8 invar
+beq r0 9 iron
+beq r0 10 lead
+beq r0 11 nickel
+beq r0 12 silicon
+beq r0 13 silver
+beq r0 14 solder
+beq r0 15 steel
+beq r0 16 stellite
+beq r0 17 waspaloy
+
+coal:
+move r15 HASH("Silo Coal")
+j send
+cobalt:
+move r15 HASH("Silo Cobalt")
+j send
+copper:
+move r15 HASH("Silo Copper")
+j send
+gold:
+move r15 HASH("Silo Gold")
+j send
+iron:
+move r15 HASH("Silo Iron")
+j send
+lead:
+move r15 HASH("Silo Lead")
+j send
+nickel:
+move r15 HASH("Silo Nickel")
+j send
+silicon:
+move r15 HASH("Silo Silicon")
+j send
+silver:
+move r15 HASH("Silo Silver")
+j send
+steelingot:
+move r15 HASH("Silo Steel")
+j send
+astroloy:
+jal steelingot
+jal steelingot
+jal copper
+jal cobalt
+j idle
+constantan:
+jal copper
+jal nickel
+j idle
+electrum:
+jal gold
+jal silver
+j idle
+hastelloy:
+jal silver
+jal silver
+jal cobalt
+jal nickel
+j idle
+inconel:
+jal gold
+jal gold
+jal steelingot
+jal nickel
+j idle
+invar:
+jal iron
+jal nickel
+j idle
+solder:
+jal iron
+jal lead
+j idle
+steel:
+jal iron
+jal iron
+jal iron
+jal coal
+j idle
+stellite:
+jal silicon
+jal silicon
+jal silver
+jal cobalt
+j idle
+waspaloy:
+jal lead
+jal lead
+jal nickel
+jal silver
+j idle
+
+send:
+yield
+sbn Silo r15 Open 1
+yield
+sbn Silo r15 Open 0
+yield
+s db Setting 0  # To prevent looping.
+j ra

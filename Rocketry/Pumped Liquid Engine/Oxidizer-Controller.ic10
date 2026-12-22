@@ -1,0 +1,36 @@
+# Adapted from JakeSays on Youtube
+# Controller for fueling a Liquid Pump Fed Rocket
+# using Liquid Oxygen as the oxidizer.
+alias Mem d0         # Oxydizer Memory
+alias Dial d1        # Fill selector dial (0-98%)
+alias GroundPump d2  # Liquid Oxygen line Turbo Gas Pump to Umbilical
+alias LPA d3         # Liquid Oxygen tanks Liquid Pump Analyzer on Rocket
+
+alias CapV r0
+alias UsedV r2
+alias AvailV r3
+alias TargetV r4
+alias Target r5
+alias PumpSet r6
+alias PumpOn r7
+
+
+Main:
+l UsedV LPA VolumeOfLiquid
+l Target Dial Setting
+div Target Target 100
+s db Setting 0
+j Check
+Main1:
+j Main
+
+Check:
+l PumpOn GroundPump On
+l CapV Mem Setting
+div CapV CapV 33.3 #Using liquid molar density
+mul TargetV CapV Target
+sub PumpSet TargetV UsedV #difference between target and used volume
+mul PumpSet PumpSet 0.3
+s GroundPump Setting PumpSet
+s db Setting PumpSet #debug state
+j Main1

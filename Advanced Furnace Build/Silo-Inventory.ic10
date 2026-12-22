@@ -1,0 +1,36 @@
+# Silo Inventory System by Rook v1.0
+define led -246585138
+define Silo 1155865682
+
+start:
+lbn r0 Silo HASH("Silo Coal") Quantity 2
+sbn led HASH("DispCoal") Setting r0
+
+lbn r0 Silo HASH("Silo Cobalt") Quantity 2
+sbn led HASH("DispCobalt") Setting r0
+
+lbn r0 Silo HASH("Silo Copper") Quantity 2
+sbn led HASH("DispCopper") Setting r0
+
+lbn r0 Silo HASH("Silo Gold") Quantity 2
+sbn led HASH("DispGold") Setting r0
+
+lbn r0 Silo HASH("Silo Iron") Quantity 2
+sbn led HASH("DispIron") Setting r0
+
+lbn r0 Silo HASH("Silo Lead") Quantity 2
+sbn led HASH("DispLead") Setting r0
+
+lbn r0 Silo HASH("Silo Nickel") Quantity 2
+sbn led HASH("DispNickel") Setting r0
+
+lbn r0 Silo HASH("Silo Silicon") Quantity 2
+sbn led HASH("DispSilicon") Setting r0
+
+lbn r0 Silo HASH("Silo Silver") Quantity 2
+sbn led HASH("DispSilver") Setting r0
+
+lbn r0 Silo HASH("Silo Steel") Quantity 2
+sbn led HASH("DispSteel") Setting r0
+
+j start

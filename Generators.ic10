@@ -1,0 +1,75 @@
+alias sensor d0 # gas sensor in generator room
+alias hotpipe d1 # pipe analyzer on hot gas
+alias pump d2 # radiator loop turbo pump
+define GASGEN HASH("StructureGasGenerator")
+define STIRLING HASH("StructureStirlingEngine")
+# temperatures in K (C + 273)
+define HOTLOW 1273 # gas engines on below 1000C
+define HOTHIGH 1373 # gas engines off at 1100C
+define HOTMAXP 10000 # kPa, hot line pressure cap
+define STIRCOLD 473 # 200C, Stirlings stop (hot gas too cold)
+define STIRWARM 573 # 300C, Stirlings resume
+define GENMAX 313 # 40C, gas engines stop
+define GENOK 293 # 20C, gas engines resume
+define STIRMAX 323 # 50C, Stirlings stop
+define STIROK 318 # 45C, Stirlings resume
+define PUMPON 285 # 12C, pump runs
+define PUMPOFF 283 # 10C, pump stops (cold guard)
+alias heat r0 # hot gas wanted
+alias genhot r1 # room too hot for gas engines
+alias stirhot r2 # room too hot for Stirlings
+alias cooling r3
+alias stircold r9
+
+move heat 0
+move genhot 1 # wait for GENOK after a restart
+move stirhot 0
+move cooling 0
+move stircold 1
+
+loop:
+yield # every tick, to re-light cold engines
+l r4 sensor Temperature
+l r5 hotpipe Temperature
+l r6 hotpipe Pressure
+
+# cooling pump
+sgt r7 r4 PUMPON
+or cooling cooling r7
+sgt r7 r4 PUMPOFF
+and cooling cooling r7
+s pump On cooling
+
+# Stirlings
+sge r7 r4 STIRMAX
+or stirhot stirhot r7
+sgt r7 r4 STIROK
+and stirhot stirhot r7
+slt r7 r5 STIRCOLD
+or stircold stircold r7
+slt r7 r5 STIRWARM
+and stircold stircold r7
+seqz r7 stircold
+sge r8 r6 HOTMAXP # run anyway to bleed a full line
+or r7 r7 r8
+seqz r8 stirhot
+and r7 r7 r8
+sb STIRLING On r7
+
+# hot gas demand
+slt r7 r5 HOTLOW
+or heat heat r7
+slt r7 r5 HOTHIGH
+and heat heat r7
+
+# gas engines
+sge r7 r4 GENMAX
+or genhot genhot r7
+sgt r7 r4 GENOK
+and genhot genhot r7
+move r7 heat # no cold limit: engines pulse
+slt r8 r6 HOTMAXP
+and r7 r7 r8
+select r7 genhot 0 r7
+sb GASGEN On r7
+j loop

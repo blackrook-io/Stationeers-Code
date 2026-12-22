@@ -1,0 +1,35 @@
+# Controller for fueling a Pumped Liquid Engine Rocket
+# using Liquid Methane as the Fuel. 
+alias Mem d0        # Fuel Memory
+alias Dial d1       # Fill selector dial (0-98%)
+alias GroundPump d2 # Fuel line Turbo Gas Pump to Umbilical
+alias LPA d3        # Fuel tanks Liquid Pump Analyzer on Rocket
+
+alias CapV r0
+alias UsedV r2
+alias AvailV r3
+alias TargetV r4
+alias Target r5
+alias PumpSet r6
+alias PumpOn r7
+
+
+Main:
+l UsedV LPA VolumeOfLiquid
+l Target Dial Setting
+div Target Target 100
+s db Setting 0
+j Check
+Main1:
+j Main
+
+Check:
+l PumpOn GroundPump On
+l CapV Mem Setting
+div CapV CapV 25 # Methane liquid molar density
+mul TargetV CapV Target
+sub PumpSet TargetV UsedV # Difference
+mul PumpSet PumpSet 0.3
+s GroundPump Setting PumpSet
+s db Setting PumpSet # Visual debug reference
+j Main1

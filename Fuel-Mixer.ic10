@@ -1,0 +1,70 @@
+# Fuel Mixer Controller by Rook v1.1
+##   This manages the Fuel Tank, which can be used by both
+##   the furnace and any combustion centrifuges or deep miners.
+##
+## Activation/Run Safety Checks:
+##   O2 and CH4 feed pipes both are above MINFEEDPRESSURE
+##   Fuel Tank is below MAXTANKPRESSURE
+##   Turn on when tank < MINTANKPRESSURE; stay on until tank > MAXTANKPRESSURE
+##
+## v1.1 changes:
+##   - Guard against 0 temperature (0/0 = NaN) from analyzers not yet reporting
+##   - Safety checks run BEFORE the tank-low check
+##   - mixerOn now sets On 1 (v1.0 never turned the mixer back on)
+##   - Setting is refreshed every pass while the mixer is running
+##
+## Build/Setup:
+##   See README.md but ensure Gas Mixer Input is CH4 and Input2 is O2
+
+define Analyzer HASH("StructurePipeAnalysizer")
+define Mixer HASH("StructureGasMixer")
+define Pump HASH("StructureVolumePump")
+
+define MINFEEDPRESSURE 1000  # 1.0 MPa is min pressure for fuel feed gases.
+define MINTANKPRESSURE 10000 # 10.0 MPa - turn on below this
+define MAXTANKPRESSURE 40000 # 40.0 MPa - turn off above this
+
+idle:
+yield
+# Read temperatures (r0 = O2, r1 = CH4)
+lbn r0 Analyzer HASH("Fuel PA O2") Temperature 1
+lbn r1 Analyzer HASH("Fuel PA CH4") Temperature 1
+
+# Guard: analyzer not reporting yet would give 0/0 = NaN
+ble r0 0 mixerOff
+ble r1 0 mixerOff
+
+# Set up Mixer
+# Formula: 100 / (1 + (o2temp / (2 * ch4temp)))
+mul r3 r1 2     # CH4Temp * 2
+div r3 r0 r3    # O2Temp / (CH4Temp * 2)
+add r3 r3 1
+div r4 100 r3
+
+# Read pressures
+lbn r8 Analyzer HASH("Fuel PA O2") Pressure 1
+lbn r9 Analyzer HASH("Fuel PA CH4") Pressure 1
+lbn r12 Analyzer HASH("Fuel Tank PA") Pressure 1
+
+# Safety checks first
+blt r8 MINFEEDPRESSURE mixerOff
+blt r9 MINFEEDPRESSURE mixerOff
+bgt r12 MAXTANKPRESSURE mixerOff
+
+# Tank low: start filling
+blt r12 MINTANKPRESSURE mixerOn
+
+# Between MIN and MAX: keep running if already on (hysteresis)
+lbn r10 Mixer HASH("Fuel Mixer") On 2
+bnez r10 mixerOn
+j idle
+
+mixerOn:
+sbn Mixer HASH("Fuel Mixer") Setting r4
+sbn Mixer HASH("Fuel Mixer") On 1
+s db Setting r4
+j idle
+
+mixerOff:
+sbn Mixer HASH("Fuel Mixer") On 0
+j idle

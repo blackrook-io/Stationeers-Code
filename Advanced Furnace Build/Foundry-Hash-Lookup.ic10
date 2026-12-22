@@ -1,0 +1,106 @@
+# Foundry Hash Lookup
+#
+# Simply monitors the Ingot Selection Dial on the control station,
+# setting self-db with a HASH code for the selected integer's ingot.
+#
+# NOTE 1: The Ingot Selection Dial will work alphabetically.
+# NOTE 2: Coal and Cobalt are never 'smelted', so are omitted.
+define Dial HASH("ModularDeviceDial")
+define LED HASH("ModularDeviceLEDdisplay3")
+s db Setting 0
+sbn Dial HASH("IngotSelectDial") Setting 0
+sbn LED HASH("Temperature Target") Setting 0
+sbn LED HASH("Pressure Target") Setting 0
+
+main:
+lbn r0 Dial HASH("IngotSelectDial") Setting 1
+beqz r0 blank
+beq r0  1 astroloy
+beq r0  2 constantan
+beq r0  3 copper
+beq r0  4 electrum
+beq r0  5 gold
+beq r0  6 hastelloy
+beq r0  7 inconel
+beq r0  8 invar
+beq r0  9 iron
+beq r0 10 lead
+beq r0 11 nickel
+beq r0 12 silicon
+beq r0 13 silver
+beq r0 14 solder
+beq r0 15 steel
+beq r0 16 stellite
+beq r0 17 waspaloy
+
+blank:
+s db Setting 0
+j main
+
+astroloy:
+s db Setting 412924554
+j main
+
+constantan:
+s db Setting 1058547521
+j main
+
+copper:
+s db Setting -404336834
+j main
+
+electrum:
+s db Setting 502280180
+j main
+
+gold:
+s db Setting 226410516
+j main
+
+hastelloy:
+s db Setting 1579842814
+j main
+
+inconel:
+s db Setting -787796599
+j main
+
+invar:
+s db Setting -297990285
+j main
+
+iron:
+s db Setting -1301215609
+j main
+
+lead:
+s db Setting 2134647745
+j main
+
+nickel:
+s db Setting -1406385572
+j main
+
+silicon:
+s db Setting -290196476
+j main
+
+silver:
+s db Setting -929742000
+j main
+
+solder:
+s db Setting -82508479
+j main
+
+steel:
+s db Setting -654790771
+j main
+
+stellite:
+s db Setting -1897868623
+j main
+
+waspaloy:
+s db Setting 156348098
+j main

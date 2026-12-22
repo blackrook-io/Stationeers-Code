@@ -1,0 +1,127 @@
+# Satellite dish controller Dial 0 = interrogate, 1-12 = interrogate AND land that type
+alias dish d0 #Small, medium or large dish
+alias light d1 #LED Green-scanning Blue-tracking White-contacting
+alias dial d2 #Optional for eTrade
+alias stepv r5
+alias steph r6
+alias strength r7
+alias newstrength r8
+alias trader r10
+alias traderID r11
+move stepv 1
+move steph 1
+push 0
+push HASH("OreTrader")
+push HASH("AlloyTrader")
+push HASH("HydroponicsTrader")
+push HASH("GasTrader")
+push HASH("Construction Trader")
+push HASH("LiquidTrader")
+push HASH("FoodTrader")
+push HASH("HardwareTrader")
+push HASH("ConsumablesTrader")
+push HASH("ApplianceTrader")
+push HASH("GeneticsTrader")
+push HASH("RareItemsTrader")
+brdns dial 2
+s dial Mode 12
+seek:
+s dish BestContactFilter -1
+s light Color Color.Orange
+sleep 5
+l traderID dish SignalID
+move sp 0
+brdns dial 2
+l sp dial Setting
+add sp sp 1
+peek trader
+l strength dish SignalStrength
+sgtz r0 strength #is signal found
+l r1 dish InterrogationProgress
+slez r1 r1 #has it not been contacted
+and r0 r0 r1
+l r1 dish ContactTypeId
+breqz trader 3 #is a trader type selected
+seq r1 r1 trader
+and r0 r0 r1
+bgtz r0 htrack #contact found
+movedish:
+l r0 dish Horizontal
+add r0 r0 30
+s dish Horizontal r0
+blt r0 360 wait
+l r0 dish Vertical
+add r0 r0 15
+brlt r0 90 2
+move r0 15
+s dish Vertical r0
+wait:
+yield
+l r0 dish Idle
+beqz r0 wait
+j seek
+htrack:
+s dish BestContactFilter traderID
+s light Color Color.Blue
+l r0 dish MinimumWattsToContact
+l r1 dish WattsReachingContact
+blt r0 r1 contact #Contact possible
+l r1 dish Setting
+bgt r0 r1 movedish #Not enough power give up
+l r0 dish Horizontal
+div r1 strength 4
+mul r1 r1 steph
+add r0 r0 r1
+s dish Horizontal r0
+hwait:
+yield
+l r0 dish InterrogationProgress
+bgtz r0 seek #already found
+l r0 dish SignalID
+beq r0 -1 seek #trader gone
+l newstrength dish SignalStrength
+beq newstrength -1 hwait #wait for signal
+sle r0 newstrength strength
+move strength newstrength
+beq r0 1 vtrack
+mul steph steph -1
+j htrack
+vtrack:
+l r0 dish Vertical
+div r1 strength 4
+mul r1 r1 stepv
+add r0 r0 r1
+s dish Vertical r0
+vwait:
+yield
+l r0 dish SignalID
+beq r0 -1 seek
+l newstrength dish SignalStrength
+beq newstrength -1 vwait
+sle r0 newstrength strength
+move strength newstrength
+beq r0 1 htrack
+mul stepv stepv -1
+j vtrack
+contact:
+s light Color Color.Red
+yield
+s dish Activate 1
+interrogate:
+yield
+l r0 dish SignalID
+beq r0 -1 seek #contact gone
+l r0 dish InterrogationProgress
+blt r0 1 interrogate #done at 1 (change to 100 if it reads as percent)
+beqz trader seek #dial 0 or no dial: interrogate only, don't land
+s dish Activate 0 #drop Activate so the next write is a fresh edge
+yield
+s dish Activate 1 #second Activate = land the trader
+move r12 0
+landwait:
+yield
+add r12 r12 1
+bgt r12 600 seek #give up waiting after ~5 min
+l r0 dish Activate
+bgtz r0 landwait #Activate stays 1 while the ship is coming down
+j seek

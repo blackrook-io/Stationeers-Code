@@ -1,0 +1,90 @@
+# Combustion Centrifuge Controller by Rook v1.1
+# v1.1: idle shutoff, waits for ore before starting
+define IDLE 30 # s of no activity before shutdown
+j Stop # boot into a safe, empty state
+Start:
+jal WaitForInput
+move r1 10
+s db Throttle r1
+sleep 15
+move r1 0
+s db Throttle r1
+sleep 15
+move r1 10
+s db Throttle r1
+sleep 15
+move r2 50
+s db CombustionLimiter r2
+sleep 60
+jal pauseForStress
+move r1 20
+s db Throttle r1
+move r2 100
+s db CombustionLimiter r2
+sleep 60
+move r1 50
+s db Throttle r1
+sleep 60
+move r1 100
+s db Throttle r1
+move r7 0
+j Working
+WaitForInput:
+s db ClearMemory 1
+WaitLoop:
+sleep 1
+ls r0 db 0 Occupied
+bgtz r0 GotInput
+l r1 db ImportCount
+blez r1 WaitLoop
+GotInput:
+j ra
+Working:
+move r6 0
+l r9 db ImportCount
+l r10 db Reagents
+WorkLoop:
+l r8 db Error
+bnez r8 Stop # full: unload
+ls r0 db 0 Occupied
+l r1 db ImportCount
+l r3 db Reagents
+sgt r4 r1 r9
+sne r11 r3 r10
+or r0 r0 r4
+or r0 r0 r11
+move r9 r1
+move r10 r3
+sleep 1
+bgtz r0 Active
+add r6 r6 1
+blt r6 IDLE WorkLoop
+j Stop # idle too long: unload
+Active:
+move r6 0
+j WorkLoop
+pauseForStress:
+sleep 60
+l r5 db Stress
+bgtz r5 pauseForStress
+j ra
+Stop:
+move r1 0
+move r2 0
+s db Throttle r1
+s db CombustionLimiter r2
+yield
+j CheckRPM
+CheckRPM:
+yield
+l r0 db Rpm
+bgtz r0 CheckRPM
+s db Open 1
+j WaitForUnload
+WaitForUnload:
+s db ClearMemory 1
+sleep 2 # Give it a few ticks to unload something
+l r0 db ExportCount
+bgtz r0 WaitForUnload # Keep waiting if something was exported
+s db Open 0
+j Start

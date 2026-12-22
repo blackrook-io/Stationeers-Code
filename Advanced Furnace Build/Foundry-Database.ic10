@@ -1,0 +1,121 @@
+# Foundry Database by Rook v2.2
+#
+# This code looks up the target temp and pressure for
+# a requested ingot. It stores these into the stack of
+# the Furnace Controller IC.
+
+alias FurnContr d0 # Furnace Controller IC Housing
+alias Light d1 # Status light on Control board
+define DIAL HASH("ModularDeviceDial")
+define LED HASH("ModularDeviceLEDdisplay3")
+
+idle:
+yield
+s db Setting 0
+s Light On 0
+s Light Color Color.Gray
+lbn r15 HASH("ModularDeviceUtilityButton2x2") HASH("Start") Activate 1
+beq r15 1 start
+j idle
+
+start:
+yield
+s Light On 1
+s Light Color Color.Yellow
+lbn r0 DIAL HASH("IngotSelectDial") Setting Average
+s db Setting r0
+beq r0 0 zero
+beq r0 1 astroloy
+beq r0 2 constantan
+beq r0 3 simpleOre
+beq r0 4 electrum
+beq r0 5 simpleOre
+beq r0 6 hastelloy
+beq r0 7 inconel
+beq r0 8 invar
+beq r0 9 simpleOre
+beq r0 10 simpleOre
+beq r0 11 simpleOre
+beq r0 12 simpleOre
+beq r0 13 simpleOre
+beq r0 14 solder
+beq r0 15 steel
+beq r0 16 stellite
+beq r0 17 waspaloy
+
+zero: # No or unknown ingot: do not start
+j idle
+simpleOre:
+move r1 1000    # TARGETTEMP
+move r2 1000 # TARGETPRESSURE
+j send
+astroloy:
+move r1 1050
+move r2 32000
+j send
+constantan:
+move r1 1050
+move r2 22000
+j send
+electrum:
+move r1 650
+move r2 1000
+j send
+hastelloy:
+move r1 975
+move r2 26000
+j send
+inconel:
+move r1 700
+move r2 23750
+j send
+invar:
+move r1 1300
+move r2 19000
+j send
+solder:
+move r1 400
+move r2 1200
+j send
+steel:
+move r1 1000
+move r2 1200
+j send
+stellite:
+move r1 1900
+move r2 15000
+j send
+waspaloy:
+move r1 500
+move r2 51000
+
+send:
+sbn LED HASH("Temperature Target") Setting r1
+sbn LED HASH("Temperature Target") Mode 3
+sbn LED HASH("Pressure Target") Setting r2
+sbn LED HASH("Pressure Target") Mode 14
+s Light Color Color.Orange
+# Insert into stack of the Furnace Controller housing
+put FurnContr 1 r1 # TARGETTEMP
+put FurnContr 2 r2 # TARGETPRESSURE
+s FurnContr Setting 1 # Start Furnace
+s db Setting r2
+
+wait:
+yield
+s Light Color Color.Red
+s db Setting 3
+l r13 FurnContr Setting
+beqz r13 clear
+j wait
+
+clear:
+lbn r14 DIAL HASH("QtyDial") Setting 0 # Batches left
+sub r14 r14 1
+max r14 r14 0
+sbn DIAL HASH("QtyDial") Setting r14
+bgtz r14 send # Next batch, same targets
+sbn DIAL HASH("IngotSelectDial") Setting 0
+sbn LED HASH("Temperature Target") Setting 0
+sbn LED HASH("Pressure Target") Setting 0
+j idle

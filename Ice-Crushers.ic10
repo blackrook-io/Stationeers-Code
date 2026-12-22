@@ -1,0 +1,122 @@
+alias exhaust d0 # analyzer, main exhaust line
+alias pump d1 # turbo pump, crusher side to main line
+alias crushside d2 # analyzer, crusher output network
+alias request d3 # dial: 1 Oxite, 2 Volatiles, 3 Nitrice
+alias start d4 # button, one press = one batch
+define SILO HASH("StructureSDBSilo")
+define CRUSHER HASH("StructureIceCrusher")
+define BATCH 10 # releases from the silo per cycle
+define LIMIT 30000 # kPa, no crushing or pumping at this
+define RESUME 28000 # kPa, crushing restarts below this
+define DONE 5000 # kPa, batch can end below this
+define PUMPMIN 100 # kPa, evacuate down to this
+define MINRUN 60 # seconds the crusher gets per batch
+alias full r12
+
+move sp 0
+push HASH("Silo Oxite")
+push HASH("Silo Volatiles")
+push HASH("Silo Nitrice")
+push HASH("Ice Crusher Oxite")
+push HASH("Ice Crusher Volatiles")
+push HASH("Ice Crusher Nitrice")
+
+move r0 0
+check:
+get r2 db r0
+slt r3 r0 3
+select r3 r3 SILO CRUSHER
+lbn r4 r3 r2 PrefabHash Average
+bne r4 r3 missing
+add r0 r0 1
+blt r0 6 check
+sbn SILO HASH("Silo Oxite") Open 0
+sbn SILO HASH("Silo Volatiles") Open 0
+sbn SILO HASH("Silo Nitrice") Open 0
+sb CRUSHER On 0
+s db Setting 0
+idle:
+s db Setting 0
+wait:
+yield
+jal pumpctl
+l r1 start Activate
+beqz r1 wait
+l r1 request Setting # line is read at the press
+blt r1 1 idle
+bgt r1 3 idle
+sub r0 r1 1
+l r4 exhaust Pressure
+l r5 crushside Pressure
+max r4 r4 r5
+bge r4 LIMIT hold
+bge r5 DONE busy # still evacuating
+get r2 db r0 # silo name
+lbn r4 SILO r2 Quantity Maximum
+blez r4 empty
+add r4 r0 1
+s db Setting r4 # which line is running
+add r4 r0 3
+get r7 db r4 # crusher name
+sbn CRUSHER r7 Setting 273
+sbn CRUSHER r7 On 1
+lbn r8 SILO r2 ExportCount Maximum
+add r8 r8 BATCH
+move r9 20 # give up after 20 ticks
+sbn SILO r2 Open 1
+release:
+yield
+sub r9 r9 1
+blez r9 close
+lbn r4 SILO r2 ExportCount Maximum
+blt r4 r8 release
+close:
+sbn SILO r2 Open 0
+move r10 0
+move full 0
+run:
+sleep 1
+jal pumpctl
+l r4 exhaust Pressure
+l r5 crushside Pressure
+max r4 r4 r5
+sge r6 r4 LIMIT
+or full full r6
+sgt r6 r4 RESUME
+and full full r6
+seqz r6 full
+sbn CRUSHER r7 On r6
+add r6 r0 1
+select r6 full 5 r6
+s db Setting r6
+add r10 r10 1
+blt r10 MINRUN run
+bge r5 DONE run
+sbn CRUSHER r7 On 0
+j idle
+
+busy: # press again when pressure is down
+s db Setting 6
+j wait
+hold: # 30 MPa safety
+s db Setting 5
+j wait
+empty: # requested silo has no ice
+s db Setting 4
+j wait
+
+pumpctl:
+l r4 crushside Pressure
+sgt r4 r4 PUMPMIN
+l r5 exhaust Pressure
+slt r5 r5 LIMIT
+and r4 r4 r5
+s pump On r4
+j ra
+
+missing: # housing shows 11-16 = name not found
+add r0 r0 11
+s db Setting r0
+halt:
+sleep 5
+j halt

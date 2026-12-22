@@ -1,0 +1,78 @@
+# Propellant condenser, one IC per gas
+# Values below are for O2
+# For CH4: TDANGER 100, PFEED 1000
+define TDANGER 75 # K, empty loop below
+define PFEED 2500 # kPa, feed ceiling
+define TANKMAX 0.80 # stop filling
+define TANKOK 0.75 # allow restart
+define PEMPTY 5 # kPa, loop is empty
+define LIQMIN 0.5 # L in drain line
+define HOLD 60 # s before restart
+
+alias gasPA d0 # pipe analyzer, loop
+alias drainPA d1 # liquid analyzer, drain
+alias tankPA d2 # liquid analyzer, tank
+alias feed d3 # volume pump, gas in
+alias liqPump d4 # liquid turbo pump
+alias retPump d5 # volume pump, gas back
+
+alias fill r1
+alias liq r2
+alias temp r3
+alias timer r4
+
+s feed On 0
+s retPump On 0
+s liqPump On 0
+s feed Setting 10
+s retPump Setting 10
+s liqPump Setting 10
+
+run:
+yield
+jal drain
+bge fill TANKMAX evac
+l r0 gasPA TotalMoles
+blt r0 1 checkLiq # empty reads 0 K
+l temp gasPA Temperature
+blt temp TDANGER evac
+checkLiq:
+ble liq LIQMIN doFeed
+l temp drainPA Temperature
+blt temp TDANGER evac
+doFeed:
+l r0 gasPA Pressure
+slt r0 r0 PFEED
+s feed On r0
+j run
+
+evac:
+s feed On 0
+evacLoop:
+yield
+jal drain
+l r0 gasPA Pressure
+sgt r0 r0 PEMPTY
+s retPump On r0
+bnez r0 evacLoop
+
+wait:
+move timer HOLD
+holdLoop:
+sleep 1
+jal drain
+sub timer timer 1
+bgtz timer holdLoop
+bge fill TANKOK wait
+j run
+
+drain:
+l liq drainPA VolumeOfLiquid
+l r0 tankPA VolumeOfLiquid
+l r5 tankPA Volume
+div fill r0 r5
+sgt r0 liq LIQMIN
+slt r5 fill TANKMAX
+and r0 r0 r5
+s liqPump On r0
+j ra

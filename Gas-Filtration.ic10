@@ -1,0 +1,116 @@
+alias unit d0 # filtration unit
+alias outpump d1 # turbo pump to tank
+alias wastepump d2 # turbo pump on waste
+alias led d3 # filter status
+alias actled d4 # green while filtering
+define MINR 0.005 # gas counts as present above 0.5%
+define MINP 5 # kPa, input counts as empty below this
+define MAXP 10000 # kPa, stop filtering if an output reaches this
+define LEAD 2 # seconds pumps start before filtration
+define LAG 5 # seconds pumps run on after it
+alias running r10
+alias idle r11
+
+s unit On 1
+s unit Mode 0
+jal light
+s outpump On 0
+s wastepump On 0
+move running 0
+move idle 0
+
+loop:
+sleep 1
+move r9 100 # lowest filter level
+move r8 0 # 1 if a filtered gas is present
+move r0 0
+jal slot
+move r0 1
+jal slot
+jal light # both LEDs follow the unit's real state
+l r1 unit PressureInput
+slt r2 r1 MINP
+select r8 r2 0 r8
+# output pipes too full: pumps on, filtration off
+l r1 unit PressureOutput
+l r2 unit PressureOutput2
+max r1 r1 r2
+blt r1 MAXP ok
+s unit Mode 0
+jal light
+s outpump On 1
+s wastepump On 1
+move running 1
+move idle 0
+j loop
+ok:
+beqz r8 absent
+move idle 0
+bnez running run
+s outpump On 1
+s wastepump On 1
+sleep LEAD
+move running 1
+run:
+s unit Mode 1
+jal light
+j loop
+absent:
+beqz running loop
+add idle idle 1
+blt idle LAG loop
+s unit Mode 0
+jal light
+sleep LAG
+s outpump On 0
+s wastepump On 0
+move running 0
+j loop
+
+light: # follows the unit's real state
+l r4 unit Mode
+# activity LED: green while filtering, grey and off when idle
+select r5 r4 Color.Green Color.Gray
+s actled Color r5
+s actled On r4
+# filter status LED: filter level colour while filtering, grey and off when idle
+move r6 Color.Green
+bge r9 10 lvl
+move r6 Color.Yellow
+bgtz r9 lvl
+move r6 Color.Red
+lvl:
+select r6 r4 r6 Color.Gray
+s led Color r6
+s led On r4
+j ra
+
+slot: # r0 = filter slot 0 or 1
+ls r1 unit r0 Occupied
+ls r2 unit r0 Quantity
+mul r2 r2 r1 # empty slot counts as 0
+min r9 r9 r2
+blez r2 ra
+ls r1 unit r0 FilterType
+# r2 = number of the matching input ratio
+move r2 108
+beq r1 1 read # O2
+move r2 110
+beq r1 2 read # N2
+move r2 109
+beq r1 4 read # CO2
+move r2 112
+beq r1 8 read # CH4
+move r2 111
+beq r1 16 read # pollutant
+move r2 114
+beq r1 64 read # N2O
+move r2 294
+beq r1 16384 read # H2
+s db Setting r1 # unknown filter type
+j ra
+read:
+l r3 unit r2
+sgt r3 r3 MINR
+or r8 r8 r3
+j ra

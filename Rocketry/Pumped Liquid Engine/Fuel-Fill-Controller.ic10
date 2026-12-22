@@ -1,0 +1,59 @@
+#This code needs to be used with the "Precision Liquid Rocket Fueling" Code
+alias LPAOxidizer d0 # Liquid Pump Analyzer Oxygen line
+alias LPAFuel d1     # Liquid Pump Analyzer Fuel line
+alias OMem d2        # Oxydizer Memory Chip
+alias FMem d3        # Fuel Memory Chip
+
+alias CapOV r0
+alias CapFV r1
+alias OMCap r2
+alias FMCap r3
+alias TotalParts r4
+alias FtORatio r5
+alias OtFRatio r6
+alias ReqOMol r7
+alias ReqFMol r8
+alias DifOMol r9
+alias DifFMol r10
+alias OBust r11
+alias FBust r12
+alias Target r13
+
+#Input your fuel ratio below  (2 CH4 : 1 O2)
+define PartsFuel 2
+define PartsOx 1
+add TotalParts PartsOx PartsFuel
+div FtORatio PartsFuel PartsOx
+div OtFRatio PartsOx PartsFuel
+
+Main:
+l CapOV LPAOxidizer Volume
+mul OMCap CapOV 33.3 # Liquid Oxygen molar capacity
+l CapFV LPAFuel Volume
+mul FMCap CapFV 25 # Liquid Methane molar capacity
+mul ReqOMol OtFRatio FMCap 
+sub DifOMol OMCap ReqOMol
+slez OBust DifOMol #determines if current setup requires more Oxidizer than available
+mul ReqFMol FtORatio OMCap
+sub DifFMol FMCap ReqFMol
+slez FBust DifFMol #determines if current setup requires more Fuel than available
+bnez OBust FixFMCap
+bnez FBust FixOMCap
+Main0:
+s db Setting 0
+yield
+j Main
+
+FixOMCap:
+s db Setting 1
+s OMem Setting ReqOMol
+s FMem Setting FMCap
+yield
+j Main0
+
+FixFMCap:
+s db Setting 2
+s OMem Setting OMCap
+s FMem Setting ReqFMol
+yield
+j Main0

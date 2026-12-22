@@ -1,0 +1,67 @@
+# Ice sorter configurator
+# Sets up 4 named Logic Sorters, one ice each
+# Sorters must be on the chip's data network
+define SORTER 873418029
+define OPHASHEQ 1
+define MODEANY 1
+define RECHECK 10
+
+define NOXITE HASH("Sorter Oxite")
+define NVOLAT HASH("Sorter Volatiles")
+define NNITRI HASH("Sorter Nitrice")
+define NSPACE HASH("Sorter Space Ice")
+
+define HOXITE HASH("ItemOxite")
+define HVOLAT HASH("ItemVolatiles")
+define HNITRI HASH("ItemNitrice")
+define HSPACE HASH("ItemSpaceIce")
+
+# r8-r11 = id each sorter was last set up with
+move r8 0
+move r9 0
+move r10 0
+move r11 0
+
+main:
+move r0 NOXITE
+move r1 HOXITE
+move r2 r8
+jal setup
+move r8 r2
+move r0 NVOLAT
+move r1 HVOLAT
+move r2 r9
+jal setup
+move r9 r2
+move r0 NNITRI
+move r1 HNITRI
+move r2 r10
+jal setup
+move r10 r2
+move r0 NSPACE
+move r1 HSPACE
+move r2 r11
+jal setup
+move r11 r2
+sleep RECHECK
+j main
+
+# in: r0 name hash, r1 ice hash, r2 last id
+# out: r2 = id set up, 0 if sorter missing
+setup:
+lbn r3 SORTER r0 ReferenceId Maximum
+beqz r3 missing
+beq r3 r2 done
+sbn SORTER r0 On 0
+sbn SORTER r0 Mode MODEANY
+clrd r3
+move r4 OPHASHEQ
+ins r4 r1 8 32
+putd r3 0 r4
+sbn SORTER r0 On 1
+move r2 r3
+done:
+j ra
+missing:
+move r2 0
+j ra
