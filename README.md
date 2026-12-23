@@ -7,7 +7,7 @@ Most of my heavier code is uploaded to the Stationeers Steam Workshop, but not a
 I use 'FlorpyDorp IC10 Language Support' (florpydorp.florpydorp-ic10-language-support) for syntax-highlighting and all the nifty features (242 logic types, 1709+ device hashes, Device completions in HASH(), and even Modular Console mod support). Highly recommend this.  Find it on the VS Code Marketplace, just search the name. 
 
 ## Docs
-Where applicable and needed, you will find the .ic10 code file accompanied by a .txt file. This is usually a README style installation and configuration document that you can use to get started using it. I recommend reading through it for any important notes, if you find a .txt accompanying file to any code you use.
+Where applicable and needed, you will find the .ic10 code file accompanied by a .md file. This is usually a README style installation and configuration document that you can use to get started using it. I recommend reading through it for any important notes, if you find a .txt accompanying file to any code you use.
 
 
 ## Code Manifest
